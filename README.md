@@ -1,145 +1,167 @@
 # HirePilot AI
 
-Web-based AI hiring workspace: **Next.js** dashboard (candidates, jobs, upload, analytics) and **FastAPI + LangChain** backend with **PostgreSQL** for persistence.
+**An AI-assisted hiring workspace for managing jobs, reviewing candidates and analyzing resume-to-role fit.**
 
-## Repository layout
+HirePilot combines a Next.js dashboard with a FastAPI backend. Recruiters can manage job postings, upload PDF/DOCX resumes, run an analysis workflow and review candidate decisions and hiring insights.
 
-| Path | Description |
-|------|-------------|
-| `frontend/` | Next.js 16 (App Router), Tailwind, Recharts |
-| `backend/` | FastAPI, LangChain / OpenAI (optional key), PostgreSQL |
-| `db/` | SQL schema and Docker Compose config |
+> **Project status:** This repository contains an actively developed application. AI behaviour depends on configured provider credentials; some flows can return mock/demo output when credentials are absent. Do not treat demo scores as real candidate assessments.
 
-## Prerequisites
+## At a glance
 
-- **Node.js** 20+ (for `frontend`)
-- **Python** 3.10+ (for `backend`)
-- **Docker** (for PostgreSQL)
+| Area | Implementation |
+|---|---|
+| Web application | Next.js 16, React 19, TypeScript |
+| API | FastAPI, Python |
+| Data access | SQLAlchemy async, PostgreSQL |
+| AI orchestration | LangChain-based services and agent workflow |
+| Resume ingestion | PDF and DOCX text extraction |
+| Vector retrieval | ChromaDB service |
+| Local environment | Docker Compose |
 
-## Quick start
+## Core capabilities
 
-### Step 1 — Start the database
+- **Job management** — create, list, view and update job status.
+- **Resume intake** — upload individual resumes or ZIP files containing PDF/DOCX documents.
+- **Candidate analysis** — extract resume text and run the candidate/job analysis workflow.
+- **Hiring workflow** — orchestrate ResumeAnalyzer, DecisionMaker and InsightAgent stages.
+- **Recruiter review** — inspect candidate results and provide status overrides or feedback.
+- **Dashboard analytics** — view shortlist/reject/review totals, score bands, missing skills and recent activity.
+- **Integrations** — integration configuration and synchronization routes, including Naukri-related candidate sourcing and Google services.
 
-```bash
-docker compose up -d postgres
+## How the system fits together
+
+```mermaid
+flowchart TD
+  R[Recruiter] --> FE[Next.js dashboard]
+  FE --> API[FastAPI REST API]
+  API --> DB[(PostgreSQL)]
+  API --> UP[Resume upload]
+  UP --> TXT[PDF / DOCX text extraction]
+  TXT --> ORCH[Agent orchestrator]
+  ORCH --> RA[Resume analysis]
+  ORCH --> DM[Hiring decision]
+  ORCH --> IA[Hiring insights]
+  ORCH --> VDB[(ChromaDB)]
+  API --> DASH[Dashboard aggregates]
+  DASH --> FE
 ```
 
-Wait a few seconds for Postgres to be ready.
+## Repository structure
 
-### Step 2 — Start the backend
+| Directory / file | Responsibility |
+|---|---|
+| `frontend/` | Next.js application, pages, components and API client |
+| `backend/app/api/routes/` | FastAPI routes for jobs, candidates, dashboard, feedback, meetings, integrations and orchestration |
+| `backend/app/agents/` | Agent workflow and orchestration |
+| `backend/app/services/` | Resume extraction, LLM and external-service integrations |
+| `backend/app/db/` | SQLAlchemy models, engine and data access |
+| `backend/alembic/` | Database migrations |
+| `docker-compose.yml` | Backend, frontend and ChromaDB services |
+| `mock_naukri_server.py` | Local Naukri integration mock server |
+
+## Run locally with Docker Compose
+
+### Prerequisites
+
+- Docker Engine and Docker Compose
+- A copy of this repository
+
+### 1. Configure environment
+
+Review the root and backend environment examples:
+
+```bash
+cp .env.example .env
+cp backend/.env.example backend/.env
+```
+
+Fill in the database and provider settings required by your environment. Keep real credentials out of Git.
+
+### 2. Start the application
+
+```bash
+docker compose up -d --build
+```
+
+### 3. Open the services
+
+| Service | Local address |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Backend API | http://localhost:4000 |
+| Swagger API docs | http://localhost:4000/docs |
+| ChromaDB | http://localhost:8001 |
+
+Check backend health:
+
+```bash
+curl http://localhost:4000/api/v1/health
+```
+
+Stop the services:
+
+```bash
+docker compose down
+```
+
+To remove containers and persisted Compose volumes, use `docker compose down -v`. Review the data implications before doing so.
+
+## Run frontend and backend separately
+
+### Backend
 
 ```bash
 cd backend
 pip install -e ".[dev]"
-# .env is already present with defaults (DB URL, CORS, port).
-# Optional: add OPENAI_API_KEY=sk-... to backend/.env for real AI.
-# Without it the app works using mock AI responses.
 bash run_dev.sh
 ```
 
-- API: [http://localhost:4000](http://localhost:4000)
-- Swagger docs: [http://localhost:4000/docs](http://localhost:4000/docs)
+The backend listens on port `4000` by default. Use the environment examples to configure database and AI provider settings.
 
-On startup the backend creates a **demo organization** in the database and loads any saved jobs, candidates and analysis results into memory.
-
-### Step 3 — Start the frontend
+### Frontend
 
 ```bash
 cd frontend
 npm install
-# frontend/.env.local is already set to point to http://localhost:4000
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+The frontend development server uses port `3000`.
 
-## How to use the app
+## AI provider behaviour
 
-1. **Upload & analyze** — pick or create a job, then upload a PDF/DOCX resume.
-2. The backend runs AI analysis and saves everything to PostgreSQL.
-3. **Candidates** — select the job to see the candidate list with match scores.
-4. Click a candidate to see skills, match details, and the AI summary.
-5. Use **Feedback & overrides** to change status — saved to the DB.
-6. **Dashboard** — see the full hiring funnel across all jobs.
+The repository supports configurable LLM and embedding providers. The exact provider and model are controlled through environment settings.
 
-## Mock AI vs real AI
+- When an AI key is not configured, some service functions deliberately return mock values so development flows can be exercised.
+- For real model-backed analysis, configure the provider credentials and model settings in the backend environment.
+- Clearly distinguish demo data from live model output when evaluating the application.
 
-| Mode | When | Returns |
-|------|------|---------|
-| **Mock** | No `OPENAI_API_KEY` set (default) | Hard-coded scores and skill lists |
-| **Real** | `OPENAI_API_KEY=sk-...` in `backend/.env` | Live OpenAI GPT responses |
+## Tests and quality checks
 
-The app is **fully usable in mock mode** — no API key required.
-
-## Database persistence
-
-- Data is stored in PostgreSQL via Docker and **survives backend restarts**.
-- On every restart, jobs / candidates / analysis results are reloaded from the DB.
-- Resume file bytes are not stored in DB — to re-analyze an old candidate after a restart, re-upload the file.
-
-## Running tests
-
-The backend has a full unit test suite covering all API endpoints. Tests use in-memory storage and **do not need a running database or an OpenAI key**.
-
-### Install test dependencies (first time only)
-
-```bash
-cd backend
-pip install pytest httpx
-```
-
-### Run all tests
+The backend includes endpoint-focused tests for health, jobs, candidates, analysis, decisions, feedback and dashboard behaviour. The existing test instructions use:
 
 ```bash
 cd backend
 python3.10 -m pytest tests/ -v
 ```
 
-### Run a single test file
+The frontend provides these scripts:
 
 ```bash
-# e.g. only jobs tests
-python3.10 -m pytest tests/test_jobs.py -v
-
-# e.g. only candidate tests
-python3.10 -m pytest tests/test_candidates.py -v
+cd frontend
+npm run lint
+npm run build
 ```
 
-### Test files
+Run checks in the same environment and dependency versions used for deployment. This README does not claim a passing test count or build result.
 
-| File | API endpoints covered |
-|------|-----------------------|
-| `tests/test_health.py` | `GET /api/v1/health` |
-| `tests/test_jobs.py` | Create job, list jobs, get job |
-| `tests/test_candidates.py` | Upload, bulk-upload, parse, list, get, update status |
-| `tests/test_analyze.py` | Analyze candidate, retry analysis |
-| `tests/test_decision.py` | Get hiring decision |
-| `tests/test_feedback.py` | Submit recruiter feedback |
-| `tests/test_dashboard.py` | Dashboard stats |
+## Important implementation notes
 
-### How tests handle the database
-
-The `tests/conftest.py` mocks `create_async_engine` so tests run without a real database. Tests use the in-memory storage layer directly.
-
----
-
-## Scripts
-
-| Location | Command | Purpose |
-|----------|---------|---------|
-| root | `docker compose up -d postgres` | Start PostgreSQL |
-| `frontend/` | `npm run dev` | Dev server (port 3000) |
-| `frontend/` | `npm run build` | Production build |
-| `backend/` | `bash run_dev.sh` | Dev API (auto-reload, port 4000) |
-| `backend/` | `python3.10 -m pytest tests/ -v` | Run all tests |
+- Candidate ZIP uploads currently process PDF and DOCX files in batches of **10**.
+- Dashboard endpoints calculate counts and score distributions from stored decision records; these are runtime application metrics, not benchmark results.
+- A local mock Naukri server is included for integration development.
+- Configure production secrets, CORS origins, database access and external integrations before deploying beyond a local environment.
 
 ## License
 
-Add your organization's license as needed.
-
-
-Command to run project
-
-/hirepilot-ai - python mock_naukri_server.py
-/hirepilot-ai- uvicorn backend.app.main:app --reload
-/hirepilot-ai/frontend - npm run dev
+No license file or explicit reuse terms were confirmed during this README update. Contact the repository owner before reusing the project.
