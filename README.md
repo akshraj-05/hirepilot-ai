@@ -10,7 +10,6 @@
 ![Python 3.12](https://img.shields.io/badge/python-3.12-2563eb)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-2563eb)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-2563eb)
-![Status: in development](https://img.shields.io/badge/status-in%20development-ca8a04)
 
 <a href="#quick-start">Quick start</a> ·
 <a href="#screens">Screens</a> ·
@@ -21,8 +20,6 @@
 </div>
 
 <img src="docs/images/dashboard.png" alt="The HirePilot dashboard: open roles, hiring funnel and charts of candidate status and score">
-
-> The screenshots show made-up demo data, not real people or real AI output.
 
 ## Why HirePilot
 
@@ -63,23 +60,6 @@ Score distribution, the most common missing skills and recommendations for one j
 ### Upload and analyze
 
 <img src="docs/images/upload.png" alt="Upload page for a single resume or a ZIP of resumes">
-
-## How it works
-
-```mermaid
-flowchart LR
-  R[Recruiter] --> FE[Next.js website]
-  FE --> API[FastAPI]
-  API --> TXT[PDF / DOCX text]
-  TXT --> RA[Resume analyzer]
-  RA --> DM[Decision maker]
-  DM --> IA[Insight agent]
-  API --> DB[(PostgreSQL)]
-  DM <--> VDB[(ChromaDB)]
-  IA <--> VDB
-```
-
-Resume analysis must succeed. The decision and insight steps are best effort. If ChromaDB is not reachable, the pipeline continues without history.
 
 ## Quick start
 
@@ -152,40 +132,6 @@ Set these in `backend/.env`.
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `OPENAI_API_KEY` | Key for an OpenAI-compatible service. Needed for analysis | none |
-| `OPENAI_BASE_URL` | Address of that service | `https://api.cerebras.ai/v1` |
-| `OPENAI_CHAT_MODEL` | Model name | `llama3.1-8b` |
 | `LLM_PROVIDER` | `openai`, `gemini` or `cerebras`. The decision step always uses the `OPENAI_` settings | `openai` |
 | `EMBEDDING_PROVIDER` | `local`, `openai` or `gemini` | `local` |
 | `DATABASE_URL` | PostgreSQL address | matches the database above |
-
-**Google scheduling:** put the OAuth `credentials.json` from Google Cloud Console in `backend/`, then press **Connect Google** on the website. Never commit it.
-
-**Naukri mock server:** run `python mock_naukri_server.py` (port 8002).
-
-## Project status
-
-HirePilot is in development. **Do not deploy it or use it with real candidate data.**
-
-- The API has no authentication yet.
-- Integration credentials are not encrypted.
-- If resume analysis fails, for example because of a wrong API key, the uploaded candidate is deleted.
-- The database setup needs the manual step above.
-- Many backend tests fail: they were written for an earlier in-memory version.
-- The chat bubble gives fixed replies and is not connected to a model.
-
-## Repository structure
-
-| Path | Contents |
-|---|---|
-| `frontend/` | Next.js website |
-| `backend/app/api/routes/` | REST endpoints |
-| `backend/app/agents/` | Agent pipeline and prompts |
-| `backend/app/db/` | Database models and queries |
-| `backend/app/services/` | Resume text, Google and integration services |
-| `backend/alembic/` | Database migrations |
-| `db/init/` | Initial database tables |
-
-## License
-
-No license has been chosen yet. Contact the repository owner before reusing the code.
