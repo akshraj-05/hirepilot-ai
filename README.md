@@ -13,9 +13,7 @@
 
 <a href="#quick-start">Quick start</a> ·
 <a href="#screens">Screens</a> ·
-<a href="#how-it-works">How it works</a> ·
-<a href="#configuration">Configuration</a> ·
-<a href="#project-status">Status</a>
+<a href="#configuration">Configuration</a>
 
 </div>
 
@@ -63,68 +61,36 @@ Score distribution, the most common missing skills and recommendations for one j
 
 ## Quick start
 
-For local use only. You need Python 3.12, Node.js 20 and Docker. Run the commands from the project folder.
+You need Python 3.12, Node.js 20 and Docker. Start in the project folder.
 
-### 1. Database
+**1. Database**
 
 ```bash
 docker run -d --name hirepilot-db -p 127.0.0.1:5432:5432 \
   -e POSTGRES_USER=hirepilot_user -e POSTGRES_PASSWORD=hirepilot_pass \
-  -e POSTGRES_DB=hirepilot_db postgres:16-alpine
+  -e POSTGRES_DB=hirepilot_db \
+  -v "$PWD/db/init:/docker-entrypoint-initdb.d:ro" postgres:16-alpine
 ```
 
-Wait a few seconds, then create the tables:
-
-```bash
-cat db/init/*.sql | docker exec -i hirepilot-db psql -U hirepilot_user -d hirepilot_db
-```
-
-### 2. Backend setup
+**2. Backend**
 
 ```bash
 cd backend
-cp .env.example .env                      # then set OPENAI_API_KEY
+cp .env.example .env                  # add your OPENAI_API_KEY
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt alembic "psycopg[binary]"
 alembic upgrade head
-cd ..
+bash run_dev.sh
 ```
 
-### 3. Finish the database
-
-The scripts above do not yet create everything the code needs. This adds the missing columns and the organization that signup uses:
+**3. Frontend** (in a second terminal)
 
 ```bash
-docker exec -i hirepilot-db psql -U hirepilot_user -d hirepilot_db <<'SQL'
-ALTER TABLE candidates
-  ADD project_summary text, ADD work_summary text,
-  ADD red_flags text[], ADD green_flags text[],
-  ADD source_channel varchar(50) NOT NULL DEFAULT 'manual',
-  ADD source_platform varchar(50);
-ALTER TABLE uploaded_resumes
-  ADD is_sourced boolean NOT NULL DEFAULT false, ADD source_type varchar(50);
-INSERT INTO organization (id, name, slug)
-VALUES ('2a72a509-16e0-44a8-a7fd-1e07b9e2e5dc', 'Demo Company', 'demo-company');
-SQL
+cd frontend
+npm ci && npm run dev
 ```
 
-### 4. Run
-
-```bash
-cd backend && bash run_dev.sh             # first terminal, virtual environment active
-```
-
-```bash
-cd frontend && npm ci && npm run dev      # second terminal
-```
-
-Open http://localhost:3000 and create an account. The API documentation is at http://localhost:4000/docs.
-
-Optional, to keep decision history in ChromaDB:
-
-```bash
-docker compose up -d chromadb
-```
+Open http://localhost:3000 and create an account.
 
 ## Configuration
 
