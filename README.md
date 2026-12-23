@@ -7,6 +7,8 @@
 
 **Screen resumes against a job, see who fits and why, and schedule interviews from one workspace.**
 
+Built at the AI Agent Olympics hackathon, Milan AI Week 2026.
+
 ![Python 3.12](https://img.shields.io/badge/python-3.12-2563eb)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-2563eb)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-2563eb)
